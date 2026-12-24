@@ -118,8 +118,8 @@ where available.
 Read manuscript.txt and summary.json. DOCX extraction covers ordinary Word
 main-body paragraphs and table cells in document order. Review original equations,
 footnotes, headers, tracked changes, figure placement and citations in Word.
-No conversion back to Word is attempted. English and Japanese wording flags are
-heuristics. Inspect the original context before revising. For Japanese, check
+No conversion back to Word is attempted. The extracted text is for reading: apply the
+wording checklist in `expression.md` and the audits yourself. For Japanese, check
 consistent である / です・ます style, omitted subjects, terms and units, scope of
 否定, correspondence of 図・表 references and full-width punctuation. Keep
 author terminology. Japanese citation segmentation accepts 。！？. Automated
