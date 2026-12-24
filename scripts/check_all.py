@@ -125,6 +125,9 @@ def main():
         summary = last_line(out, key)
         if state in ("ERROR", "INCOMPLETE"):
             summary = last_line(out)
+        elif label == "figures":
+            summary = ("type size and resolution within limits" if code == 0
+                       else "small type, low resolution or JPEG: see the report")
         elif label == "citations":
             summary = "inspect bibliography report" if code else "bibliography consistency checked"
         checks[label] = dict(state=state, code=code, report=report, summary=summary)

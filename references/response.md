@@ -1,11 +1,19 @@
 # Revision and response to reviewers
 
-Four steps: read, revise, respond, check.
+The sequence, with the section that describes each step:
 
-1. **Read** every review and list the issues. Do not argue yet.
-2. **Revise** the paper.
-3. **Respond** — explain each change.
-4. **Check** the paper and the response against each other.
+1. **Decide** whether this is a rebuttal or a revision ("Rebuttal or revision?").
+2. **Set aside** the reports handed over with the submitted version: move them to
+   `review/submitted/` before any check writes new ones.
+3. **Read** every review and list the concerns. Do not draft replies yet.
+4. **Check** each concern against the paper and the data ("Planning before anything is
+   changed"), and classify it. The table of that section, with its Checked and Blocked
+   columns, is the deliverable; the shorter table below is its skeleton.
+5. **Revise**, in the order given under "Order of work".
+6. **Audit and rebuild** ("After the changes").
+7. **Respond**, writing from the table ("The response document", "Tone").
+8. **Check** the paper and the response against each other ("Checking before you
+   resubmit").
 
 ## Build a concern table first
 
@@ -25,7 +33,8 @@ Classes: **must fix** (correctness, rule violation), **should fix** (improves th
 fact). A row may be part one class and part another: write "should fix; definition
 blocked" and split the action the same way.
 
-Every row needs an Action and a Where. The one exception is a row blocked on the author
+A comment that only confirms or praises is recorded with the class "none needed" and no
+action. Every other row needs an Action and a Where. The one exception is a row blocked on the author
 with nothing yet to change: it carries the question instead, and gets its Where when the
 answer arrives. A row with none of these is a concern you are ignoring, and reviewers
 notice.
@@ -112,8 +121,8 @@ Action in the future tense:
 **Check every concern against the paper before classifying it.** "Do not argue yet" means
 do not draft replies; it does not mean taking each comment on trust. Open the section the
 reviewer names. Where the comment is about numbers, format or references, the scripts
-settle it: the protocol arithmetic in `audit.md` for "I do not see how this value arises",
-`check_format.py`
+settle it: for "I do not see how this value arises", do the protocol arithmetic of the
+numbers audit in `audit.md` by hand; for format, `check_format.py`
 for unresolved references. Record what you found in the Checked column.
 
 **Blocked on** names what you need before the action is possible: the logs, a new run, a
@@ -129,6 +138,9 @@ decision by the author. Never fill a blocked cell with a plausible value. Write
 | disagree | the reviewer's request or reading is not accepted |
 | cannot fix now | a real weakness whose remedy is a new experiment |
 | blocked on the author | the reviewer is right, and only the author has the missing fact |
+
+When you cannot tell whether the missing data exist, class the row "blocked on the
+author", ask, and narrow the claim meanwhile.
 
 ### "Cannot fix now"
 
@@ -199,16 +211,22 @@ why. Do not satisfy each in the reply while the paper satisfies only one.
 
 ### After the changes
 
-- Redo the audits in `audit.md` for everything that changed, and rerun the checks.
+- Redo the audits in `audit.md` for everything that changed, and rerun the checks. Extend
+  the ledger and the audit tables with rows for the new and changed text; unchanged rows
+  are carried over and marked as such. The ledger format and the precision rule are in
+  `workflow.md`, stage 1. The online lookup need not be rerun if the bibliography is
+  unchanged.
 - Quote revised text in the response exactly as it now appears in the PDF, and use the
   new numbering of sections, figures and tables, noting where a number changed.
 - Provide a marked copy if the venue asks for one. `latexdiff --flatten old/main.tex
   new/main.tex` follows `\input`; where it is not installed, colour the changed text or
   rely on the changelog, which you keep in any case.
 - Marks for the author go into the source as comments, so the PDF stays clean, and into
-  the response as visible `[AUTHOR TO COMPLETE]` passages.
-- Keep the reports handed over with the submitted version (move them to
-  `review/submitted/`) before writing new ones.
+  the response as visible `[AUTHOR TO COMPLETE]` passages. Where the missing fact matters
+  to a reader, the paper says once, in the setup, what is not recorded; it does not
+  repeat this at every use.
+- An illustrative figure you assume for a what-if ("with a miss penalty of 1 ms") is
+  allowed when the sentence calls it an assumption. It is never presented as measured.
 - A changed title, a dropped measure or a new framing sentence is the author's decision:
   make the change you judge right, and list it for confirmation.
 - When a reviewer names specific works, read those and their closest neighbours, and say

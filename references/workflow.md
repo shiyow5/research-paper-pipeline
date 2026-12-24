@@ -16,8 +16,9 @@ is not met; stop and say what is missing.
 
 Exit: the call and the results are in hand, and their origin is known.
 
-Use `project.md` for design and novelty review and persistent state. Refresh
-progress at the start of each session. Preserve retrospective decisions as such.
+`project.md` describes optional tools: design and novelty review, and a state file for
+work that spans sessions. A single run of this workflow does not need them; the files
+listed in stage 7 are the record.
 
 ## 1. Evidence ledger
 
@@ -140,6 +141,8 @@ next reader does not judge it again.
 Fix in this order: rule violations, inaccuracies, the argument, then sentences. After each
 round rebuild and rerun stage 5: a fix can break something else, and the page count moves.
 
+After the last edit, rerun the ledger computation and the audits on the final text.
+
 Stop when there are no rule violations and no inaccuracies, the audits are complete, and
 the remaining weaknesses are listed with their cost. The test is your classified list,
 alongside `summary.json`. Resolve execution errors (2) and incomplete checks (3)
@@ -162,13 +165,17 @@ Give the author, in `review/`:
 
 | File | Contents |
 |---|---|
+| `PLAN.md` | paper type, question, claim–evidence table, outline, search log |
 | `READINESS.md` | rules, inaccuracies, weaknesses; false alarms; what was not checked |
 | `LEDGER.md` | the evidence ledger |
-| `AUDITS.md` | the four audit tables |
+| `AUDITS.md` | the four audit tables, and what the fresh readers said |
 | `QUESTIONS.md` | every question for the author, with the assumption made meanwhile |
 | `CHANGELOG.md` | changes to text the author wrote, if any |
 
-Also say which claims the author asked for that the paper does not make, and why. **Do not submit.** Submission, the author list,
+Also say which claims the author asked for that the paper does not make, and why. If the
+data are simulated or their origin is unconfirmed, the hand-over says so first and is
+"waiting on the author", never "ready to submit". Bibliography fields no index could
+confirm (pages, venue) are listed with the questions. **Do not submit.** Submission, the author list,
 the declarations and the choice of venue are the authors' acts.
 
 ## 8. After the reviews

@@ -127,7 +127,7 @@ fi
 echo
 if [ -s "$PDF" ] && [ "$STATUS" = "0" ] && [ "$ERRORS" = "0" ] \
    && [ "$UNDEF_REF" = "0" ] && [ "$UNDEF_CIT" = "0" ]; then
-    echo "clean build"
+    echo "clean build (page limits are not checked here: use check_format.py --max-pages)"
     exit 0
 fi
 echo "build is NOT clean"

@@ -31,6 +31,11 @@ the deviation, trying the sample (n − 1) and the population (n) formula. 90.0 
 wider than 100/N, the test decides nothing: say so, and recompute from the logs.
 For a count out of a total, check that it is a whole number no larger than the total.
 
+**Precision.** Compute from unrounded values and round once. Recompute every derived
+number (difference, ratio, percentage) from the cells as printed; if it disagrees with
+the stated one in the last digit, print more decimals or state it as "about". Values
+equal at the printed precision are a tie.
+
 **Consistency.** The same quantity has the same value everywhere: abstract, text, table,
 caption. Counts agree ("four workloads" in one place and "three" in another). Units and
 decimals are uniform. Two logs of the same run agree, or the disagreement is reported.
@@ -52,9 +57,11 @@ correctly even where the LaTeX has multi-row headers.
    introduction and the conclusion; the numbers there are the ones readers quote.
 2. For each, open the table or figure it is about and check it cell by cell. A margin is
    recomputed from the two cells. A superlative is checked against every row it covers.
-3. Check the scope of the subject: "each policy was trained" is false if two of the three
+3. A sentence that rests on values the paper does not show is marked "cannot be checked
+   from the paper". Print the values, or point to where they are, or soften the sentence.
+4. Check the scope of the subject: "each policy was trained" is false if two of the three
    are fixed heuristics. Check qualifiers: "on the two traces" must name the right two.
-4. Check that the abstract and the body agree on the number of datasets, baselines, runs.
+5. Check that the abstract and the body agree on the number of datasets, baselines, runs.
 
 | Where | Sentence | Table, cells | Verdict | Note |
 |---|---|---|---|---|
@@ -101,7 +108,8 @@ says whether each reference was found in an index.
 
 Indexes hold no abstract for many proceedings papers, so expect gaps. When the lookup
 returns no abstract, get it yourself: the publisher's page, arXiv, the
-conference's open proceedings or the authors' page. Note where each came from.
+conference's open proceedings or the authors' page. Note where each came from. Quote numbers from the source's own text, never from a summary
+of it: a paraphrase of "4-25%" came back as "5-24%" in one test of this procedure.
 
 **Procedure.**
 

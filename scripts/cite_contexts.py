@@ -38,7 +38,7 @@ import texsrc  # noqa: E402
 from check_citations import parse  # noqa: E402
 from check_references import abstract_for, use_cache  # noqa: E402
 
-CITE = re.compile(r"\\(?:no)?cite[a-zA-Z]*\*?\s*(?:\[[^\]]*\])*\s*\{([^{}]*)\}")
+CITE = re.compile(r"\\(?:no)?cite[a-zA-Z]*\*?\s*((?:\[[^\]]*\])*)\s*\{([^{}]*)\}")
 
 
 def contexts(src):
@@ -51,9 +51,10 @@ def contexts(src):
     bounds = [m.end() for m in re.finditer(r"[。！？]|[.!?](?=\s+[A-Z\\(])|\n\s*\n", text)] + [len(text)]
     for end in bounds:
         chunk = text[start:end]
-        keys = [k.strip() for m in CITE.finditer(chunk) for k in m.group(1).split(",") if k.strip()]
+        keys = [k.strip() for m in CITE.finditer(chunk) for k in m.group(2).split(",") if k.strip()]
         if keys:
-            shown = CITE.sub(lambda m: "[" + m.group(1).strip() + "]", chunk)
+            shown = CITE.sub(lambda m: "[" + m.group(2).strip() + (", " + m.group(1).strip("[]").replace("~", " ")
+                                                                   if m.group(1) else "") + "]", chunk)
             shown = re.sub(r"\\(?:section|subsection|subsubsection|paragraph)\*?\{[^{}]*\}", " ", shown)
             shown = " ".join(re.sub(r"~", " ", shown).split())
             lead = len(chunk) - len(chunk.lstrip())
