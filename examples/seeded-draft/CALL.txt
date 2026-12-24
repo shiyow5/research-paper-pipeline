@@ -1,0 +1,5 @@
+Workshop short-paper track -- submission rules
+1. Use the IEEE conference template (IEEEtran, conference mode), US Letter paper.
+2. At most 1 page including references.
+3. Review is double-blind: submissions must not reveal the authors' identity.
+4. Follow IEEE conventions for figures, tables and citations.

@@ -1,0 +1,99 @@
+\documentclass[conference,a4paper]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\begin{document}
+
+\title{AdaEvict: Learned Cache Eviction for Key-Value Stores}
+\author{\IEEEauthorblockN{Taro Yamada}
+\IEEEauthorblockA{Department of Computer Science, Example University\\ taro@example.edu}}
+\maketitle
+
+\begin{abstract}
+Cache eviction strongly affects the performance of key-value stores. We present
+AdaEvict, a learned eviction policy that is trained with reinforcement learning.
+We evaluate AdaEvict on four workloads and show that it achieves amazing results
+and clearly outperforms the state-of-the-art.
+\end{abstract}
+
+\section{Introduction}
+In-memory key-value stores keep hot items in RAM and evict cold items when memory
+is full. The eviction policy decides which item to remove. Classic policies such as
+LRU are simple, but they do not adapt to the workload. \cite{megiddo2003arc} show
+that adapting between recency and frequency improves the hit rate. Learned policies
+have recently been proposed \cite{song2020lrb}.
+
+In this paper we study whether a small learned policy can replace hand-written
+heuristics. We describe AdaEvict, which scores each item with a two-layer network and
+evicts the item with the lowest score. The network is trained with PPO
+\cite{schulman2017ppo} using the Adam optimizer \cite{kingma2014adam,kingma2015adam}.
+We also measure the generalization ability of the policy.
+
+\section{Related Work}
+ARC \cite{megiddo2003arc} balances recency and frequency. LRB \cite{song2020lrb}
+uses gradient boosting to approximate Belady's algorithm. LeCaR uses regret
+minimization to choose between LRU and LFU. TinyLFU uses a frequency sketch for
+admission. Many other policies exist.
+
+\section{Method}
+AdaEvict keeps for each item its age, its access count and its size. A two-layer
+network with 64 hidden units maps these features to a score. When the cache is full,
+AdaEvict samples 16 candidate items and evicts the one with the lowest score. The
+reward is $+1$ for a cache hit and $0$ for a miss. The policy is trained for 200
+epochs with the settings of Table~\ref{tab:hyper}. The TTL of each item is ignored.
+
+\section{Evaluation}
+We compare AdaEvict with LRU and ARC on three workloads: a web trace, a CDN trace
+and a synthetic Zipfian workload. Each policy is evaluated with three random seeds.
+For each seed we run 10 evaluation episodes and record the fraction of episodes in
+which the hit rate exceeds the service-level objective (SLO success rate). We also
+report the mean hit rate and the mean lookup latency. All experiments were run on
+the same machine.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|l|c|c|c|}
+\hline
+Policy & Workload & SLO success (\%) & Hit rate (\%) & Latency ($\mu$s) \\
+\hline
+LRU & Web & $70.0 \pm 10.0$ & 63.5 & 1.8 \\
+LRU & CDN & $60.0 \pm 17.3$ & 58.1 & 1.9 \\
+LRU & Zipf & $80.0 \pm 0.0$ & 74.0 & 1.7 \\
+\hline
+ARC & Web & $83.3 \pm 5.8$ & 68.9 & 2.4 \\
+ARC & CDN & $73.3 \pm 11.5$ & 61.0 & 2.5 \\
+ARC & Zipf & $86.7 \pm 5.8$ & 76.2 & 2.3 \\
+\hline
+AdaEvict & Web & $96.3 \pm 3.2$ & 71.2 & 3.1 \\
+AdaEvict & CDN & $90.0 \pm 3.5$ & 66.4 & 3.2 \\
+AdaEvict & Zipf & $86.7 \pm 5.8$ & 75.8 & 3.0 \\
+\hline
+\end{tabular}
+\caption{Results}
+\label{tab:results}
+\end{table}
+
+Table~\ref{tab:results} shows the results. AdaEvict achieves the highest hit rate on
+all three workloads. On the web trace it improves the hit rate over LRU by 12.4
+points, and it is also the fastest policy. The learned scoring caused the higher hit
+rate, because the network understands the access pattern. As
+Fig.~\ref{fig:latency} shows, the improvement is stable over time. These results
+demonstrate that AdaEvict generalizes to unseen workloads.
+
+\begin{figure}[h]
+\centering
+\fbox{\rule{0pt}{2.2cm}\rule{0.8\linewidth}{0pt}}
+\caption{Architecture of AdaEvict.}
+\label{fig:arch}
+\end{figure}
+
+\section{Conclusion}
+We presented AdaEvict, a learned eviction policy. It is the best eviction policy for
+key-value stores and should be deployed in production systems.
+
+\section*{Acknowledgment}
+The author thanks Prof. Hanako Suzuki of Example University for supervising this work.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

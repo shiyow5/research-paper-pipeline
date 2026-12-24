@@ -1,0 +1,21 @@
+# LaTeX build artifacts, in case anyone tries the scripts inside this repo
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*-cleanbuild.pdf
+
+# editors and OS
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# python
+__pycache__/
+*.pyc
