@@ -42,24 +42,35 @@ in separate sessions so that they cannot see each other's answers.
 
 1. **Collect.** Merge the readers' quotations into one table: passage, kind, how many
    readers quoted it. Then mark each passage **open** or **closed**. Closed, with the
-   reason: the section is required to say it (see the limits below); the sentence states
-   a number or a condition that the ledger holds; no more specific fact exists and the
-   question is with the author. Everything else is open. The count of open passages is
-   what the loop drives down.
+   reason: the section is required to say it (see the limits below); the reader calls a
+   sentence empty that states a number or a condition from the ledger; no more specific
+   fact exists and the question is with the author. Everything else is open, and so is
+   any complaint about order, rhythm or repetition, whatever the sentence contains: the
+   same numbers can be put in another order. When the missing fact is in a cited source
+   ("outperformed LRU on 23 traces": by how much?), open the source and add it; if the
+   source cannot be opened, close the passage and list it. The open passages are what
+   the loop drives down.
 2. **Repair with content, not with synonyms.** For each passage, take the specific fact
    from the evidence ledger or the method, and write that. If there is no specific fact
-   to put there, the sentence goes. Rewording a hollow sentence leaves it hollow.
+   to put there, the sentence goes. Rewording a hollow sentence leaves it hollow. Read
+   each repair once as a reader would: a repair written to remove one formula easily
+   brings another ("The question asked here is narrower:" became "What is not known is
+   the price:", which the next round quoted).
 3. **Protect the meaning.** After each round, rerun `scripts/check_all.py` and the results
    audit for the sentences touched. No number, condition or qualifier may change.
 4. **Ask again, with new readers.** Readers from the previous round remember the text.
    Start fresh sessions and ask the same question.
-5. **Stop** when a round leaves no open passage, or when a round has no fewer open
-   passages than the one before, or after four rounds (these are counted separately from
-   the revision rounds in `workflow.md`). The scores are recorded for each round but do
-   not decide when to stop: a reader asked to quote passages will usually quote some, and
-   the question is whether what they quote is still a defect. List what remains, open and
-   closed: it usually marks places where the paper has nothing specific to say because a
-   fact is missing, which is a question for the author, not a wording problem.
+5. **Stop** when a round leaves no open passage, or when every open passage of a round
+   was already open in the round before (the repairs are not holding), or after four
+   rounds (these are counted separately from the revision rounds in `workflow.md`). Do
+   not stop because the number of open passages failed to fall: new readers find other
+   passages, and a second round with as many open passages as the first, all of them
+   new, is progress. The scores are recorded for each round but do not decide when to
+   stop: readers differ, and of three who read the same text one may quote six passages
+   and another none. List what remains, open and closed: it usually marks places where
+   the paper has nothing specific to say because a fact is missing, which is a question
+   for the author, not a wording problem. A closed passage that a later round quotes
+   again goes to the top of that list.
 
 Two limits on the repairs. Never remove something a section is required to contain
 (`structure.md`): the findings in the introduction, the take-home message in the
@@ -67,12 +78,16 @@ conclusion, the limitations. And where the same caveat appears at every use — 
 "in this setting" — state it once, fully, where the setup is described, and remove the
 repetitions. Readers object to the repetition, not to the caveat.
 
-| Round | Readers | Scores | Passages quoted | Repaired | Deleted |
-|---|---|---|---|---|---|
-| 1 | 3 | 1, 1, 2 | 14 | 9 | 5 |
+| Round | Readers | Scores | Passages quoted | Open | Open before too | Quoted by two or more | Repaired | Deleted |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 3 | 2, 2, 2 | 7 | 5 | - | 3 | 4 | 1 |
+| 2 | 3 | 3, 2, 2 | 10 | 5 | 0 | 2 | 4 | 1 |
+| 3 | 3 | 3, 2, 3 | 3 | 0 | 0 | 0 | 0 | 0 |
 
-Keep the table with the review files. A falling count of quoted passages with unchanged
-audit results is the outcome to aim for.
+Keep the table with the review files. The outcome to aim for is no open passage, and
+fewer passages on which several readers agree, with unchanged audit results. In the run
+above the three passages left in round 3 were closed ones from round 2, each missing a
+fact from a cited source that had not been opened.
 
 ## AI writing impressions
 
