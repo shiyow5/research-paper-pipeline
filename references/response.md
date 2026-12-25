@@ -106,7 +106,7 @@ the response document.
 - [ ] Every Where actually contains the change.
 - [ ] Changes did not break something else — rebuild, re-check numbers, re-check the
       page limit.
-- [ ] The response quotes the paper accurately.
+- [ ] The response quotes the paper accurately (`scripts/check_quotes.py`).
 - [ ] Cross-references and citations still resolve.
 - [ ] A reader of only the response can tell what changed.
 
@@ -217,7 +217,11 @@ why. Do not satisfy each in the reply while the paper satisfies only one.
   `workflow.md`, stage 1. The online lookup need not be rerun if the bibliography is
   unchanged.
 - Quote revised text in the response exactly as it now appears in the PDF, and use the
-  new numbering of sections, figures and tables, noting where a number changed.
+  new numbering of sections, figures and tables, noting where a number changed. Write the
+  reviewer's words in italics and the paper's text upright, both in double quotation
+  marks; then `python3 scripts/check_quotes.py review/RESPONSE.md paper.pdf` reports every
+  quoted passage that is not in the PDF. Run it last, after the final build: text quoted
+  early is often revised again.
 - Provide a marked copy if the venue asks for one. `latexdiff --flatten old/main.tex
   new/main.tex` follows `\input`; where it is not installed, colour the changed text or
   rely on the changelog, which you keep in any case.

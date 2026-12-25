@@ -31,7 +31,8 @@ class Pipeline(unittest.TestCase):
     def command(self, name, *args, expected=0):
         proc = subprocess.run([sys.executable, str(SCRIPTS / (name + ".py")), *map(str, args)],
                               capture_output=True, text=True, encoding="utf8", timeout=45)
-        self.assertEqual(proc.returncode, expected, proc.stdout + proc.stderr)
+        if expected is not None:
+            self.assertEqual(proc.returncode, expected, proc.stdout + proc.stderr)
         return proc.stdout
 
     def read(self, name):
@@ -120,6 +121,72 @@ class Pipeline(unittest.TestCase):
         self.command(*args, expected=3)
         self.assertFalse(self.read("progress.json")["done"])
 
+    def test_stage_that_does_not_apply(self):
+        args = ("research_state", self.paper, "--out", self.out)
+        self.command(*args, "--skip", "novelty", expected=2)            # no reason given
+        self.command(*args, "--skip", "novelty", "specialists", "--reason", "revision only", expected=3)
+        state = self.read("progress.json")
+        self.assertEqual(state["skipped"], {"novelty": "revision only", "specialists": "revision only"})
+        self.assertNotIn("novelty", state["remaining"])
+        self.paper.write_text("Changed", encoding="utf8")
+        self.command(*args, expected=3)
+        self.assertIn("novelty", self.read("progress.json")["skipped"])
+
+    def test_settled_decisions(self):
+        bib = self.root / "refs.bib"
+        bib.write_text("@article{ppo,author={A},title={Proximal Methods},journal={arXiv preprint "
+                       "arXiv:1707.06347},year={2017}}\n@inproceedings{ws,author={B},title={A Workshop "
+                       "Paper},booktitle={Proc. Workshop},year={2018}}", encoding="utf8")
+        first = self.command("check_citations", bib)
+        self.assertIn("ppo\n  -> look each one up", first)
+        self.assertIn("check the rest): ws", first)
+        notes = self.root / "settled.json"
+        save(notes, {"ppo": {"preprint": "never published elsewhere"}, "ws": {"pages": "no page numbers"},
+                     "old": {"year": "removed entry"}})
+        out = self.command("check_citations", bib, "--settled", notes)
+        self.assertNotIn("look each one up", out)
+        self.assertNotIn("check the rest", out)
+        self.assertIn("preprint: never published elsewhere", out)
+        self.assertIn("remove from the file: old", out)
+        save(notes, {"ppo": {"anything": "x"}})
+        self.command("check_citations", bib, "--settled", notes, expected=2)
+        # the runner picks the file up from --out and drops reports that are not from this run
+        self.out.mkdir()
+        save(self.out / "settled.json", {"ppo": {"preprint": "never published elsewhere"}})
+        (self.out / "check_references.txt").write_text("from an earlier run", encoding="utf8")
+        out = self.command("check_all", self.paper, "--bib", bib, "--out", self.out, expected=None)
+        self.assertIn("check_references.txt", out)
+        self.assertFalse((self.out / "check_references.txt").exists())
+        self.assertIn("never published elsewhere", (self.out / "check_citations.txt").read_text(encoding="utf8"))
+        self.assertEqual(self.read("summary.json")["lookups_incomplete"], [])
+
+    def test_quotes_against_the_paper(self):
+        paper = self.root / "paper.txt"
+        paper.write_text("The hit rate rose by 4.2 points in the four win-\ndows after the "
+                         "start-up phase, and \u201cstayed\u201d there [3]. Nothing else changed in the setup.",
+                         encoding="utf8")
+        response = self.root / "RESPONSE.md"
+        response.write_text('> **R1.1** *"The authors never say when the hit rate rose at all."*\n>\n'
+                            '> The word "simulated" stays. So does \u201cstayed\u201d, as the log has it.\n'
+                            '> We now write: "The hit rate rose by 4.2 points in the four windows\n'
+                            '> after the start-up phase, and ... Nothing else changed in the setup."\n',
+                            encoding="utf8")
+        out = self.command("check_quotes", response, paper)
+        self.assertIn("1 quoted passage of 8 words or more: 1 in the paper, 0 not", out)
+        paper.write_text("We do not know whether the two layers are wide or narrow, how the\nTABLE I\n"
+                         "RESULTS OF THE STUDY\naction distribution is formed, or what an epoch covers.",
+                         encoding="utf8")
+        response.write_text('It says: "whether the two layers are wide or narrow, how the action '
+                            'distribution is formed, or what an epoch covers."', encoding="utf8")
+        self.assertIn("1 in the paper, 0 not", self.command("check_quotes", response, paper))
+        paper.write_text("The hit rate rose by 4.2 points in the four windows after the start-up phase.",
+                         encoding="utf8")
+        response.write_text('We now write: "The hit rate rose by 4.5 points in the four windows after '
+                            'the start-up phase."', encoding="utf8")
+        out = self.command("check_quotes", response, paper, expected=1)
+        self.assertIn("NOT IN THE PAPER", out)
+        self.assertIn("4.2 points", out)                    # the closest passage is shown
+
     def test_citation_inventory(self):
         self.command("research_state", SEED/"paper.tex", "--bib", SEED/"refs.bib",
                      "--out", self.out, expected=3)
@@ -177,9 +244,12 @@ class Lookup(unittest.TestCase):
         self.saved = references.fetch
         references.CACHE.update(path=None, data={})
         references.DOWN.clear()
+        self.key = references.os.environ.pop("OPENALEX_API_KEY", None)
 
     def tearDown(self):
         references.fetch = self.saved
+        if self.key is not None:
+            references.os.environ["OPENALEX_API_KEY"] = self.key
 
     def entry(self, **fields):
         return {"key": "k", "type": "article", "fields": fields}
@@ -211,7 +281,8 @@ class Lookup(unittest.TestCase):
         feed = ("<feed><entry><title>Proximal Policy Optimization Algorithms</title>"
                 "<published>2017-07-20</published><summary>We propose</summary></entry></feed>")
         self.serve([("api.crossref.org", {"message": {"items": []}}),
-                    ("semanticscholar", urllib.error.URLError("429")), ("export.arxiv.org", feed)])
+                    ("semanticscholar", urllib.error.URLError("429")), ("export.arxiv.org", feed),
+                    ("openalex", {"results": []})])
         e = self.entry(title="Proximal Policy Optimization Algorithms", year="2017",
                        journal="arXiv preprint arXiv:1707.06347")
         records, answered, refused = references.lookup(e)
@@ -229,13 +300,65 @@ class Lookup(unittest.TestCase):
 
     def test_absence_is_not_declared_without_a_broad_index(self):
         import urllib.error
-        self.serve([("api.crossref.org", {"message": {"items": []}}),
-                    ("semanticscholar", urllib.error.URLError("429")), ("export.arxiv.org", "<feed></feed>")])
+        refusing = [("api.crossref.org", {"message": {"items": []}}),
+                    ("semanticscholar", urllib.error.URLError("429")), ("export.arxiv.org", "<feed></feed>")]
+        self.serve(refusing + [("openalex", urllib.error.URLError("429"))])
         status, detail = references.decide(self.entry(title="Learning Relaxed Belady", year="2020"))
         self.assertEqual(status, "unverified")
+        self.serve(refusing + [("openalex", {"results": []})])      # the other broad index answers
+        self.assertEqual(references.decide(self.entry(title="Learning Relaxed Belady", year="2020"))[0],
+                         "not found")
         self.serve([("api.crossref.org", {"message": {"items": []}}), ("semanticscholar", None),
                     ("export.arxiv.org", "<feed></feed>")])
         self.assertEqual(references.decide(self.entry(title="A paper nobody wrote", year="2024"))[0], "not found")
+
+    def test_openalex_stands_in_and_gives_abstract_and_link(self):
+        import urllib.error
+        work = {"title": "Driving Cache Replacement with ML-based LeCaR", "publication_year": 2018,
+                "doi": None, "primary_location": {"source": {"display_name": "HotStorage"}},
+                "abstract_inverted_index": {"caches": [1], "Small": [0], "matter": [2]},
+                "open_access": {"oa_url": "https://example.org/lecar.pdf"}}
+        self.serve([("api.crossref.org", {"message": {"items": []}}),
+                    ("semanticscholar", urllib.error.URLError("429")),
+                    ("export.arxiv.org", "<feed></feed>"), ("openalex", {"results": [work]})])
+        e = self.entry(title="Driving Cache Replacement with {ML}-based {LeCaR}", year="2018")
+        self.assertEqual(references.decide(e)[0], "found")
+        self.assertEqual(references.source_for(e),
+                         ("Small caches matter", "openalex", "https://example.org/lecar.pdf"))
+        # with Semantic Scholar answering, the keyless allowance is not spent
+        self.serve([("api.crossref.org", {"message": {"items": []}}), ("semanticscholar", None),
+                    ("export.arxiv.org", "<feed></feed>")])
+        self.assertNotIn("openalex", references.lookup(e)[1])
+
+    def test_link_falls_back_to_the_entry(self):
+        self.assertEqual(references.link_for(self.entry(title="t", doi="10.1000/a\\_b")),
+                         "https://doi.org/10.1000/a_b")
+        self.assertEqual(references.link_for(self.entry(title="t", journal="arXiv preprint arXiv:1707.06347")),
+                         "https://arxiv.org/abs/1707.06347")
+        self.assertEqual(references.link_for(self.entry(title="t")), "")
+
+    def test_a_refusal_at_random_is_asked_again_at_once(self):
+        import io
+        import urllib.error
+        references.fetch = self.saved
+        calls = []
+
+        def opener(req, timeout=0):
+            calls.append(req.full_url)
+            if len(calls) < 4:
+                raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", None, None)
+            return io.BytesIO(b'{"data": []}')
+        saved = references.urllib.request.urlopen, dict(references.PACE)
+        references.urllib.request.urlopen = opener
+        references.PACE.update({h: 0 for h in references.PACE})
+        try:
+            url = "https://api.semanticscholar.org/graph/v1/paper/search/match?query=x&api_key=SECRET"
+            self.assertEqual(references.fetch(url), {"data": []})
+        finally:
+            references.urllib.request.urlopen = saved[0]
+            references.PACE.update(saved[1])
+        self.assertEqual(len(calls), 4)
+        self.assertFalse(any("SECRET" in k for k in references.CACHE["data"]))
 
     def test_arxiv_identifier_forms(self):
         for fields, expected in (({"eprint": "1707.06347v2"}, "1707.06347"),

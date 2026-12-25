@@ -33,8 +33,10 @@ Run at project start, on resume and after edits, using the same inputs each time
 
 Omit absent optional files. Use a separate output directory per paper. Inspect
 progress.json for changed dependencies, pending evidence and remaining stages.
-Completion flags are agent attestations. Mark only completed stages. Optional
-panels may remain in remaining. Any tracked change clears previous milestones
+Completion flags are agent attestations. Mark only completed stages. A stage the
+job does not have (design, novelty, specialists, impressions) is taken off the
+list with `--skip novelty specialists --reason "revision of an accepted paper"`;
+the reason is kept in progress.json. Any tracked change clears previous milestones
 conservatively. Recheck the affected rows and re-attest unaffected work.
 The tool reads TeX includes automatically. Pass figures, experiment logs, the
 call and other dependencies via --track. Keep the previous ledger in version

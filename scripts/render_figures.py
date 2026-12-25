@@ -10,7 +10,8 @@ For each figure and table it finds by its caption ("Fig. 3", "Figure 3",
 
     fig03_print.png   the float at about the size a reader sees it (100 dpi)
     fig03_zoom.png    the same region at 300 dpi, for reading the content
-    manifest.json     page, caption, printed size, smallest type inside it and,
+    manifest.json     page, caption, printed size (the height is that of the float
+                      without its caption), smallest type inside it and,
                       with --tex, every sentence of the paper that refers to it
 
 The print image answers "can this be read as printed?"; the zoom image answers
@@ -276,7 +277,8 @@ def main():
                 "id": stem, "kind": "figure" if kind == "fig" else "table", "number": num, "page": pno,
                 "caption": caption, "files": files,
                 "printed_width_in": round(clip.width / 72.0, 2),
-                "printed_height_in": round(clip.height / 72.0, 2),
+                "printed_height_in": round((clip.height - max(
+                    0.0, min(clip.y1, _cap[3]) - max(clip.y0, _cap[1]))) / 72.0, 2),
                 "smallest_type_pt": round(min(sizes), 1) if sizes else None,
                 "sentences_referring_to_it": refs.get((kind, num), []),
             })

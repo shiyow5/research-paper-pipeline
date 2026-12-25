@@ -18,11 +18,16 @@ as soon as the entry is confirmed, and compares what came back with the entry:
   not found      no record with a matching title in either index
 
 An entry is called "not found" only when at least two indexes answered, one of
-them an index that covers venues without DOIs (Semantic Scholar), and none had
-it; otherwise it is "unverified". Requests are paced per service. When an index
-refuses, the script finishes the other entries, waits, and comes back to the
-unsettled ones, up to three passes. Set S2_API_KEY for a Semantic Scholar key, or
-OPENALEX_API_KEY to add OpenAlex, which refuses most requests without one.
+them an index that covers venues without DOIs (Semantic Scholar or OpenAlex),
+and none had it; otherwise it is "unverified". Requests are paced per service.
+Without a key Semantic Scholar refuses at random, so it is asked again at once,
+up to twelve times; when it still does not answer, OpenAlex is asked instead
+(about a hundred searches a day without a key). Set S2_API_KEY or
+OPENALEX_API_KEY to use a key of your own.
+
+--settled FILE names decisions already taken, as {key: {topic: reason}} with the
+topics "year", "preprint" and "not found": such an entry is listed as settled,
+with the reason, instead of being raised again on every run.
 
 "Not found" is not proof that a reference is invented: books, theses, web
 pages and some venues are not indexed. It means: open the source yourself.
@@ -48,7 +53,7 @@ import urllib.request
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import texsrc  # noqa: E402
-from check_citations import parse  # noqa: E402
+from check_citations import load_settled, parse  # noqa: E402
 
 AGENT = "research-paper-pipeline reference check (python urllib)"
 PREPRINT = re.compile(r"arxiv|corr\b|preprint|biorxiv|ssrn", re.I)
@@ -73,12 +78,15 @@ CACHE = {"path": None, "data": {}}
 DOWN = set()
 LAST = {}
 # seconds to leave between two requests to one host, and the waits after a refusal
-PACE = {"api.crossref.org": 1.0, "api.semanticscholar.org": 3.5, "export.arxiv.org": 3.0,
+PACE = {"api.crossref.org": 1.0, "api.semanticscholar.org": 1.2, "export.arxiv.org": 3.0,
         "api.openalex.org": 1.0}
 RETRY = (6, 20)
+# Without a key Semantic Scholar shares one allowance among all its callers and refuses
+# at random: waiting longer does not help, asking again does.
+QUICK = {"api.semanticscholar.org": (0,) * 11}
 BROAD = ("semantic scholar", "openalex")       # indexes that also cover venues without DOIs
-PASSES = 3                                      # how often to come back to entries left unsettled
-COOL_DOWN = 75                                  # seconds to leave a refusing index alone
+PASSES = 2                                      # how often to come back to entries left unsettled
+COOL_DOWN = 20                                  # seconds before the second pass
 
 
 def use_cache(path):
@@ -107,16 +115,18 @@ def fetch(url, timeout=25, raw=False, missing_ok=False):
     A 404 returns None when missing_ok is set: for a lookup by identifier, "no such
     record" is an answer, not a failure.
     """
-    if url in CACHE["data"]:
-        return CACHE["data"][url]
+    name = re.sub(r"[?&]api_key=[^&]*", "", url)        # a key is never written to the cache
+    if name in CACHE["data"]:
+        return CACHE["data"][name]
     host = urllib.parse.urlparse(url).netloc
+    waits = QUICK.get(host, RETRY)
     if host in DOWN:
         raise urllib.error.URLError("%s is refusing requests; skipped for the rest of this run" % host)
     headers = {"User-Agent": AGENT, "Accept": "*/*" if raw else "application/json"}
     if host == "api.semanticscholar.org" and os.environ.get("S2_API_KEY"):
         headers["x-api-key"] = os.environ["S2_API_KEY"]
     req = urllib.request.Request(url, headers=headers)
-    for attempt in range(len(RETRY) + 1):
+    for attempt in range(len(waits) + 1):
         pause = PACE.get(host, 1.0) - (time.time() - LAST.get(host, 0))
         if pause > 0:
             time.sleep(pause)
@@ -132,23 +142,23 @@ def fetch(url, timeout=25, raw=False, missing_ok=False):
                 break
             if exc.code not in (429, 500, 502, 503, 504):
                 raise
-            if attempt == len(RETRY):
+            if attempt == len(waits):
                 DOWN.add(host)                         # stop asking a host that keeps saying no
                 raise
             wait = exc.headers.get("Retry-After") if exc.headers else None
-            time.sleep(min(float(wait), 60) if wait and wait.isdigit() else RETRY[attempt])
+            time.sleep(min(float(wait), 60) if wait and wait.isdigit() else waits[attempt])
         except (urllib.error.URLError, TimeoutError, OSError):
-            if attempt == len(RETRY):
+            if attempt == len(waits):
                 raise
-            time.sleep(RETRY[attempt])
-    remember(url, data)
+            time.sleep(waits[attempt])
+    remember(name, data)
     return data
 
 
-def record(title, year, venue, doi, source, abstract=""):
+def record(title, year, venue, doi, source, abstract="", pdf=""):
     return {"title": title or "", "year": str(year or ""), "venue": venue or "",
             "doi": (doi or "").replace("https://doi.org/", ""), "source": source,
-            "abstract": " ".join((abstract or "").split())}
+            "abstract": " ".join((abstract or "").split()), "pdf": pdf or ""}
 
 
 def crossref(title, author=""):
@@ -179,7 +189,7 @@ def by_doi(doi):
 def semantic_scholar(title):
     """The closest title match in Semantic Scholar, which also covers venues without DOIs."""
     url = ("https://api.semanticscholar.org/graph/v1/paper/search/match?fields=title,year,venue,abstract,"
-           "externalIds,publicationVenue&query=" + urllib.parse.quote(" ".join(norm(title))))
+           "externalIds,publicationVenue,openAccessPdf,url&query=" + urllib.parse.quote(" ".join(norm(title))))
     data = fetch(url, missing_ok=True)                 # 404 here means "no paper with this title"
     out = []
     for it in (data or {}).get("data", []) or []:
@@ -188,7 +198,8 @@ def semantic_scholar(title):
         if not venue and ids.get("ArXiv"):
             venue = "arXiv"
         out.append(record(it.get("title"), it.get("year"), venue, ids.get("DOI", ""),
-                          "semantic scholar", it.get("abstract") or ""))
+                          "semantic scholar", it.get("abstract") or "",
+                          (it.get("openAccessPdf") or {}).get("url") or it.get("url")))
     return out
 
 
@@ -219,7 +230,8 @@ def arxiv(query):
         if not title or title.lower() == "error":
             continue
         journal = tag("arxiv:journal_ref")
-        out.append(record(title, tag("published")[:4], "arXiv", tag("arxiv:doi"), "arxiv", tag("summary")))
+        out.append(record(title, tag("published")[:4], "arXiv", tag("arxiv:doi"), "arxiv", tag("summary"),
+                          tag("id")))
         if journal:                                    # the authors recorded where it was published
             year = re.search(r"(19|20)\d\d", journal)
             out.append(record(title, year.group() if year else "", journal, tag("arxiv:doi"),
@@ -228,15 +240,24 @@ def arxiv(query):
 
 
 def openalex(title):
-    """OpenAlex, used only when OPENALEX_API_KEY is set: without a key it refuses most requests."""
-    url = ("https://api.openalex.org/works?per-page=8&select=title,publication_year,primary_location,doi"
-           "&search=" + urllib.parse.quote(" ".join(norm(title)))
-           + "&api_key=" + urllib.parse.quote(os.environ.get("OPENALEX_API_KEY", "")))
+    """The closest titles in OpenAlex.
+
+    Without OPENALEX_API_KEY it allows about a hundred searches a day for one address,
+    so lookup() then asks it only for entries that Semantic Scholar did not answer.
+    """
+    url = ("https://api.openalex.org/works?per-page=5&select=title,publication_year,primary_location,doi,"
+           "abstract_inverted_index,open_access&filter=title.search:"
+           + urllib.parse.quote(" ".join(norm(title))))
+    if os.environ.get("OPENALEX_API_KEY"):
+        url += "&api_key=" + urllib.parse.quote(os.environ["OPENALEX_API_KEY"])
     out = []
     for it in fetch(url).get("results", []) or []:
         source = ((it.get("primary_location") or {}).get("source") or {})
+        placed = sorted((pos, word) for word, where in (it.get("abstract_inverted_index") or {}).items()
+                        for pos in where)
         out.append(record(it.get("title"), it.get("publication_year"), source.get("display_name"),
-                          it.get("doi"), "openalex"))
+                          it.get("doi"), "openalex", " ".join(word for _, word in placed),
+                          (it.get("open_access") or {}).get("oa_url")))
     return out
 
 
@@ -259,10 +280,12 @@ def lookup(entry, enough=None):
     if not aid:
         steps.append(("arxiv (title)", lambda: arxiv("search_query=" + urllib.parse.quote(
             'ti:"%s"' % " ".join(norm(title))))))
-    if os.environ.get("OPENALEX_API_KEY"):
-        steps.append(("openalex", lambda: openalex(title)))
+    steps.append(("openalex", lambda: openalex(title)))
     records, answered, refused = [], [], []
     for name, call in steps:
+        if (name == "openalex" and "semantic scholar" in answered
+                and not os.environ.get("OPENALEX_API_KEY")):
+            continue                                   # keep the keyless allowance for when it is needed
         try:
             records += call()
             answered.append(name)
@@ -273,17 +296,38 @@ def lookup(entry, enough=None):
     return records, answered, refused
 
 
-def abstract_for(entry):
-    """(abstract, where it came from) for an entry, or ('', note). Raises if no index answered."""
+def link_for(entry, records=()):
+    """Where to open the source: an open copy or the page an index listed, else what the entry names."""
+    fields = entry["fields"]
+    title = fields.get("title", "")
+    for r in records:
+        if r.get("pdf") and similarity(title, r["title"]) >= 0.9:
+            return r["pdf"]
+    if fields.get("url"):
+        return re.sub(r"\\url|\\|[{}\s]", "", fields["url"])
+    if arxiv_id(entry):
+        return "https://arxiv.org/abs/" + arxiv_id(entry)
+    doi = clean_doi(fields.get("doi", ""))
+    return "https://doi.org/" + doi if doi else ""
+
+
+def source_for(entry):
+    """(abstract, where it came from, link to the full text). Raises if no index answered."""
     title = entry["fields"].get("title", "")
     records, answered, refused = lookup(
         entry, enough=lambda rs: any(r["abstract"] and similarity(title, r["title"]) >= 0.9 for r in rs))
+    link = link_for(entry, records)
     for r in records:
         if r["abstract"] and similarity(title, r["title"]) >= 0.9:
-            return r["abstract"], r["source"]
+            return r["abstract"], r["source"], link
     if not answered:
         raise urllib.error.URLError("no index answered (%s)" % "; ".join(refused))
-    return "", "asked " + ", ".join(answered)
+    return "", "asked " + ", ".join(answered), link
+
+
+def abstract_for(entry):
+    """(abstract, where it came from) for an entry, or ('', note). Raises if no index answered."""
+    return source_for(entry)[:2]
 
 
 def clean_doi(text):
@@ -292,13 +336,16 @@ def clean_doi(text):
     return re.sub(r"\\|[{}\s]", "", text).lower()
 
 
+TOPIC = {"not found": "not found", "year differs": "year", "published": "preprint"}
+
+
 def is_preprint(record):
     return bool(PREPRINT.search(record["venue"])) or record["doi"].lower().startswith("10.48550")
 
 
 def cites_preprint(entry):
-    return bool(PREPRINT.search(" ".join(entry["fields"].get(f, "")
-                                         for f in ("journal", "booktitle", "note", "eprint"))))
+    return bool(PREPRINT.search(" ".join(entry["fields"].get(f, "") for f in (
+        "journal", "booktitle", "note", "eprint", "archiveprefix", "eprinttype", "howpublished"))))
 
 
 def judge(entry, records, threshold=0.9):
@@ -346,6 +393,8 @@ def decide(entry):
         # Crossref and arXiv alone miss whole venues: without a broad index, absence proves nothing
         return "unverified", "answered: %s; failed: %s" % (", ".join(answered) or "none",
                                                            "; ".join(refused) or "none")
+    if status == "found" and cites_preprint(entry) and any(a in BROAD for a in answered):
+        detail += "; no published version listed"
     if refused:
         detail += "  [not asked: %s]" % "; ".join(r.split(":")[0] for r in refused)
     return status, detail
@@ -359,25 +408,31 @@ def main():
     ap.add_argument("--only", nargs="+", metavar="KEY", help="check only these keys")
     ap.add_argument("--cache", metavar="FILE",
                     help="keep the indexes' answers in this file and reuse them on later runs")
+    ap.add_argument("--settled", metavar="FILE",
+                    help="JSON of decisions already taken: {key: {topic: reason}}")
     args = ap.parse_args()
     try:
         with open(args.bib, encoding="utf-8", errors="replace") as fh:
             entries, _ = parse(fh.read())
+        settled = load_settled(args.settled)
     except OSError as exc:
-        print("error: cannot read %s: %s" % (args.bib, exc.strerror), file=sys.stderr)
+        print("error: cannot read %s: %s" % (exc.filename or args.bib, exc.strerror), file=sys.stderr)
+        return 2
+    except ValueError as exc:
+        print("error: %s" % exc, file=sys.stderr)
         return 2
     if args.cache:
         use_cache(args.cache)
     if args.only:
         entries = [e for e in entries if e["key"] in set(args.only)]
-    print("looking up %d entries at Crossref, Semantic Scholar and arXiv "
-          "(titles and supplied identifiers are sent)\n" % len(entries))
+    print("looking up %d entries at Crossref, Semantic Scholar and arXiv, and at OpenAlex when "
+          "Semantic Scholar\ndoes not answer (titles and supplied identifiers are sent)\n" % len(entries))
 
     results = {}
     pending = list(entries)
     for attempt in range(PASSES):
         if attempt and pending:
-            print("  ... %d entr%s unsettled; waiting %d s for the refusing index, then asking again"
+            print("  ... %d entr%s unsettled; asking once more in %d s"
                   % (len(pending), "y" if len(pending) == 1 else "ies", COOL_DOWN), flush=True)
             time.sleep(COOL_DOWN)
             DOWN.clear()
@@ -387,14 +442,21 @@ def main():
         if not pending:
             break
 
-    counts, failed = {}, False
+    counts, failed, review = {}, False, 0
     for e in entries:
         status, detail = results[e["key"]]
+        topic = TOPIC.get(status) or ("year" if "indexed under" in detail else "")
+        reason = settled.get(e["key"], {}).get(topic)
+        if reason:
+            status, detail = "settled", "%s: %s" % (topic, reason)
+        elif status == "published" or "indexed under" in detail:
+            review += 1
         counts[status] = counts.get(status, 0) + 1
         failed = failed or status in ("not found", "year differs", "no title", "DOI differs")
         print("  %-13s %-28s %s" % (status, e["key"][:28], detail))
 
     print("\n" + "   ".join("%s: %d" % kv for kv in sorted(counts.items())))
+    print("to review: %d (a published version exists, or the index has another year)" % review)
     if counts.get("not found"):
         print("not found means not indexed under this title: open each source before citing it.")
     if counts.get("unverified"):

@@ -99,8 +99,9 @@ scripts/
   check_figures.py           type size and image resolution, measured on the compiled PDF
   check_citations.py         duplicate keys, duplicate works, preprints, missing fields
   check_references.py        online: does each reference exist, under the cited year?
+  check_quotes.py            is each passage a response quotes from the paper in the PDF?
   render_figures.py          every figure and table as an image, with the sentences about it
-  cite_contexts.py           each citing sentence beside its source's abstract
+  cite_contexts.py           each citing sentence beside its source's abstract and link
   check_all.py               runs the rule checks and prepares the audit material
   new_paper.py               skeleton of a new IEEE or ACM paper
   verify_build.sh            clean-directory LaTeX build

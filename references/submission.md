@@ -36,6 +36,23 @@ citation use, the bibliography, figure type size and resolution and, with `--onl
 whether each reference exists. `verify_build.sh` proves the paper builds from only the
 files named. Add `--pdf-text` to `check_format.py` to read the compiled PDF as text.
 
+The online lookup takes about a minute for a short bibliography. When an index refuses,
+the affected references are "unverified" and the lookup is shown as INCOMPLETE; the exit
+status still reports the rule checks only. Run it again later: answers already received
+are kept in `review/lookup-cache.json`.
+
+Some warnings come back on every run although you have looked into them: a preprint that
+was never published elsewhere, proceedings without page numbers, a paper indexed under
+its preprint year. Record the decision once, with the reason, in `review/settled.json`:
+
+```json
+{"schulman2017ppo": {"preprint": "no published version; checked at the publisher"},
+ "kingma2015adam":  {"year": "ICLR 2015; the arXiv version is dated 2014"}}
+```
+
+The topics are `preprint`, `pages`, `year` and `not found`. A settled entry is listed with
+its reason and no longer counted. Remove the line when the entry changes.
+
 If TeX is not installed, the clean build cannot run. Say that it is unverified, and rely
 on the PDF checks, which read the existing PDF for page count, paper size, unresolved
 "??" and unembedded fonts.

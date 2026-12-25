@@ -13,11 +13,22 @@ Reports:
   undefined citations   \\cite keys with no entry   (with --tex)
   uncited entries       entries nothing cites       (with --tex)
 
+Preprints and missing pages are listed for you to look up. Once you have looked,
+record the decision so that it is not raised again on every run:
+
+    python3 check_citations.py refs.bib --settled review/settled.json
+
+    {"schulman2017ppo": {"preprint": "never published elsewhere; checked 2025-03"},
+     "vietri2018lecar": {"pages": "the workshop proceedings have no page numbers"}}
+
+Topics: "preprint" and "pages" here; "year" and "not found" in check_references.py.
+
 It cannot tell you whether a reference is real. Open the publisher page for that.
 Standard library only.
 """
 
 import argparse
+import json
 import re
 import os
 import sys
@@ -118,20 +129,49 @@ def norm_title(t):
     return re.sub(r"[\W_]", "", t.lower())
 
 
+TOPICS = ("preprint", "pages", "year", "not found")
+
+
+def load_settled(path):
+    """{key: {topic: reason}}: decisions already taken about single entries. {} without a path."""
+    if not path:
+        return {}
+    with open(path, encoding="utf-8") as fh:
+        try:
+            data = json.load(fh)
+        except ValueError as exc:
+            raise ValueError("%s is not JSON: %s" % (path, exc))
+    good = isinstance(data, dict) and all(
+        isinstance(notes, dict) and all(topic in TOPICS and isinstance(reason, str) and reason.strip()
+                                        for topic, reason in notes.items())
+        for notes in data.values())
+    if not good:
+        raise ValueError("%s: expected {key: {topic: reason}}, topics %s, each with a reason"
+                         % (path, ", ".join(TOPICS)))
+    return data
+
+
 def main():
     texsrc.utf8_output()
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("bib")
     ap.add_argument("--tex", help="also cross-check against the paper")
+    ap.add_argument("--settled", metavar="FILE",
+                    help="JSON of decisions already taken: {key: {topic: reason}}")
     args = ap.parse_args()
 
     try:
         with open(args.bib, encoding="utf-8", errors="replace") as fh:
             entries, problems = parse(fh.read())
+        settled = load_settled(args.settled)
     except OSError as exc:
-        print("error: cannot read %s: %s" % (args.bib, exc.strerror), file=sys.stderr)
+        print("error: cannot read %s: %s" % (exc.filename or args.bib, exc.strerror), file=sys.stderr)
         return 2
+    except ValueError as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+    done = lambda key, topic: bool(settled.get(key, {}).get(topic))
     print("parsed %d entries from %s" % (len(entries), args.bib))
     failed = False
     if problems:
@@ -176,8 +216,8 @@ def main():
                                   "howpublished", "url", "publisher"))
         if PREPRINT.search(blob):
             pre.append(e["key"])
-    if pre:
-        print("  " + ", ".join(pre))
+    if [k for k in pre if not done(k, "preprint")]:
+        print("  " + ", ".join(k for k in pre if not done(k, "preprint")))
         print("  -> look each one up: cite the published version if there is one")
     else:
         print("  none")
@@ -199,12 +239,24 @@ def main():
     print("\n== journal articles without pages ==")
     norange = [e["key"] for e in entries
                if e["type"] == "article" and e["key"] not in pre
-               and "pages" not in e["fields"] and "articleno" not in e["fields"]]
+               and "pages" not in e["fields"] and "articleno" not in e["fields"]
+               and not done(e["key"], "pages")]
     print("  %s" % (", ".join(norange) if norange else "none"))
-    noproc = [e["key"] for e in entries if e["type"] == "inproceedings" and "pages" not in e["fields"]]
+    noproc = [e["key"] for e in entries if e["type"] == "inproceedings" and "pages" not in e["fields"]
+              and not done(e["key"], "pages")]
     if noproc:
         print("  proceedings papers without pages (some venues have none; check the rest): %s"
               % ", ".join(noproc))
+
+    if settled:
+        known = {e["key"] for e in entries}
+        print("\n== settled earlier (%s) ==" % args.settled)
+        for key in sorted(settled):
+            for topic, reason in sorted(settled[key].items()):
+                print("  %-28s %s: %s" % (key, topic, reason))
+        gone = sorted(set(settled) - known)
+        if gone:
+            print("  no longer in the bibliography, remove from the file: %s" % ", ".join(gone))
 
     if args.tex:
         try:

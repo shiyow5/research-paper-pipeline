@@ -13,6 +13,7 @@ from check_citations import parse
 
 STAGES = ("design", "novelty", "evidence", "draft", "checks", "citations",
           "specialists", "impressions", "handover")
+OPTIONAL = ("design", "novelty", "specialists", "impressions")   # stages a job may not have
 
 
 def digest(path):
@@ -80,7 +81,12 @@ def main():
     ap.add_argument("--track", nargs="+", type=Path, default=[])
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--done", choices=STAGES, nargs="+", default=[])
+    ap.add_argument("--skip", choices=OPTIONAL, nargs="+", default=[],
+                    help="stages this job does not have; needs --reason")
+    ap.add_argument("--reason", default="", help="why the skipped stages do not apply")
     args = ap.parse_args()
+    if args.skip and not args.reason.strip():
+        raise ValueError("--skip needs --reason")
     files, refs = inventory(args.paper, args.bib, args.track)
     ledger = args.out / "ledger.json"
     state = args.out / "progress.json"
@@ -114,12 +120,15 @@ def main():
     if pending and requested.intersection(("handover", "evidence", "citations")):
         raise ValueError("resolve pending evidence and citations before marking these complete")
     done.update(requested)
-    remaining = [s for s in STAGES if s not in done]
+    # a skipped stage is a fact about the job, not about a version: it survives changes
+    skipped = {s: r for s, r in previous.get("skipped", {}).items() if s not in done}
+    skipped.update({s: args.reason.strip() for s in args.skip if s not in done})
+    remaining = [s for s in STAGES if s not in done and s not in skipped]
     progress = dict(paper=args.paper.name, files=files, changed=changed, done=sorted(done),
-                    remaining=remaining, pending=pending)
+                    skipped=skipped, remaining=remaining, pending=pending)
     save(ledger, data)
     save(state, progress)
-    print(json.dumps(dict(changed=changed, remaining=remaining, pending=pending), ensure_ascii=False))
+    print(json.dumps(dict(changed=changed, remaining=remaining, skipped=skipped, pending=pending), ensure_ascii=False))
     return 3 if pending else 0
 
 

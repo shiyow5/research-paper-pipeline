@@ -14,8 +14,10 @@ the two side by side so that the claim can be judged:
       cited at L33: "LRB uses gradient boosting to approximate Belady's algorithm."
       abstract: ...
 
-With --online the abstract is fetched from Crossref, Semantic Scholar or arXiv
-(the title and any identifier in the entry are sent). Judge each pair as: supported by the
+With --online the abstract is fetched from Crossref, Semantic Scholar, arXiv or
+OpenAlex (the title and any identifier in the entry are sent), with a link to an
+open copy, or to the index's page for the paper, when one is known. Many proceedings papers
+have no abstract in any index: open the link. Judge each pair as: supported by the
 abstract / not addressed in the abstract (open the paper) / contradicted.
 references/audit.md describes the procedure. An abstract is not the paper:
 "not addressed" means read further, not that the citation is wrong.
@@ -36,7 +38,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import texsrc  # noqa: E402
 from check_citations import parse  # noqa: E402
-from check_references import abstract_for, use_cache  # noqa: E402
+from check_references import link_for, source_for, use_cache  # noqa: E402
 
 CITE = re.compile(r"\\(?:no)?cite[a-zA-Z]*\*?\s*((?:\[[^\]]*\])*)\s*\{([^{}]*)\}")
 
@@ -99,13 +101,15 @@ def main():
             print("  cited at %s: \"%s\"" % (where, sent[:400]))
         if args.online and title:
             try:
-                text, source = abstract_for(e)
+                text, source, link = source_for(e)
                 print("  abstract (%s): %s" % (source, text[:1500]) if text else
-                      "  abstract: none in the indexes (%s): read it at the publisher, arXiv or the authors' page"
-                      % source)
+                      "  abstract: none in the indexes (%s): read the paper itself" % source)
             except (urllib.error.URLError, OSError, ValueError) as exc:
                 incomplete = True
+                link = link_for(e)
                 print("  abstract: lookup failed (%s): unverified" % str(exc)[:50])
+            print("  open it at: %s" % (link or "no link in the indexes or the entry: find the publisher's "
+                                                "or the authors' copy"))
         print()
     return 3 if incomplete else 0
 

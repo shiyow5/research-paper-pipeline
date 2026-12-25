@@ -122,14 +122,15 @@ paper's directory.
 |---|---|---|
 | `check_format.py` | template, floats, labels, citation use; with `--pdf`, page limits, paper size, "??", fonts; with `--anonymous`, identity leaks | a FAIL row |
 | `check_citations.py` | duplicate keys and works, preprints, missing fields, undefined citations | a duplicate, a missing field or an undefined key |
+| `check_quotes.py` | whether each passage a response quotes from the paper is in the PDF | a quoted passage is not in the paper |
 | `check_figures.py` | from the compiled PDF: type smaller than 6 pt, image resolution, how far each PNG is scaled down | small type, low resolution or JPEG |
-| `check_references.py` | online: whether each reference exists in Crossref, Semantic Scholar or arXiv, under the cited year | an entry not found or under another year (3: lookups incomplete) |
+| `check_references.py` | online: whether each reference exists in Crossref, Semantic Scholar, arXiv or OpenAlex, under the cited year | an entry not found or under another year (3: lookups incomplete) |
 | `verify_build.sh` | whether the paper builds from only the files you will upload | the build is not clean (3: no TeX installed) |
 
 | Script | What it prepares |
 |---|---|
 | `render_figures.py` | every figure and table as an image, at print size and enlarged, with the sentences that refer to it |
-| `cite_contexts.py` | each citing sentence beside the source's title and, online, its abstract |
+| `cite_contexts.py` | each citing sentence beside the source's title and, online, its abstract and a link to the source |
 | `check_all.py` | runs the checks above into one directory, with a line per check |
 | `new_paper.py` | the skeleton of a new IEEE or ACM paper |
 
@@ -138,6 +139,13 @@ python3 scripts/check_all.py paper.tex --pdf paper.pdf --bib refs.bib --out revi
         --max-pages 8 --paper letter [--anonymous] [--online]
 bash    scripts/verify_build.sh paper.tex figures IEEEtran.cls refs.bib
 ```
+
+`check_all.py` exits 1 when a rule check fails. A lookup that an index refused is shown as
+INCOMPLETE and does not change the exit status; run it again later. A warning you have
+looked into (a preprint with no published version, proceedings without page numbers, a
+year that differs between preprint and proceedings) goes into `review/settled.json` as
+`{"key": {"preprint": "reason"}}`, with the topics `preprint`, `pages`, `year` and
+`not found`, and is then listed as settled instead of being raised on every run.
 
 In `check_format.py`, FAIL means broken or against a published IEEE/ACM convention or a
 limit you passed; WARN means common practice. Whether a WARN is a rule violation depends
@@ -158,7 +166,8 @@ without the four audit tables is incomplete. What remains beyond them is what on
 authors can know: whether the data themselves are right.
 
 `check_references.py` and `cite_contexts.py --online` send reference titles, and any DOI or
-arXiv identifier in the entry, to Crossref, Semantic Scholar and arXiv. Nothing else is sent.
+arXiv identifier in the entry, to Crossref, Semantic Scholar and arXiv, and to OpenAlex
+when Semantic Scholar does not answer. Nothing else is sent.
 
 ## Honesty rules for the agent
 

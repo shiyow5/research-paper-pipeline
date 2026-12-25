@@ -41,7 +41,11 @@ in separate sessions so that they cannot see each other's answers.
 ## The loop
 
 1. **Collect.** Merge the readers' quotations into one table: passage, kind, how many
-   readers quoted it.
+   readers quoted it. Then mark each passage **open** or **closed**. Closed, with the
+   reason: the section is required to say it (see the limits below); the sentence states
+   a number or a condition that the ledger holds; no more specific fact exists and the
+   question is with the author. Everything else is open. The count of open passages is
+   what the loop drives down.
 2. **Repair with content, not with synonyms.** For each passage, take the specific fact
    from the evidence ledger or the method, and write that. If there is no specific fact
    to put there, the sentence goes. Rewording a hollow sentence leaves it hollow.
@@ -49,11 +53,13 @@ in separate sessions so that they cannot see each other's answers.
    audit for the sentences touched. No number, condition or qualifier may change.
 4. **Ask again, with new readers.** Readers from the previous round remember the text.
    Start fresh sessions and ask the same question.
-5. **Stop** when every reader in a round scores 3, or when a round quotes no fewer passages
-   than the one before, or after four rounds (these are counted separately from the
-   revision rounds in `workflow.md`). List what remains: it usually marks places
-   where the paper has nothing specific to say because a fact is missing, which is a
-   question for the author, not a wording problem.
+5. **Stop** when a round leaves no open passage, or when a round has no fewer open
+   passages than the one before, or after four rounds (these are counted separately from
+   the revision rounds in `workflow.md`). The scores are recorded for each round but do
+   not decide when to stop: a reader asked to quote passages will usually quote some, and
+   the question is whether what they quote is still a defect. List what remains, open and
+   closed: it usually marks places where the paper has nothing specific to say because a
+   fact is missing, which is a question for the author, not a wording problem.
 
 Two limits on the repairs. Never remove something a section is required to contain
 (`structure.md`): the findings in the introduction, the take-home message in the

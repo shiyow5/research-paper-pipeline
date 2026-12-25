@@ -103,12 +103,13 @@ that refers to it, and whether it is printed before its first mention.
 ## 3. Citation audit: sentences against sources
 
 **Material.** `review/cite_contexts.txt` lists, for each reference, every sentence that
-cites it and, with `--online`, the abstract of the source. `review/check_references.txt`
-says whether each reference was found in an index.
+cites it and, with `--online`, the abstract of the source and a link to an open copy or to the index's page for it.
+`review/check_references.txt` says whether each reference was found in an index.
 
 Indexes hold no abstract for many proceedings papers, so expect gaps. When the lookup
-returns no abstract, get it yourself: the publisher's page, arXiv, the
-conference's open proceedings or the authors' page. Note where each came from. Quote numbers from the source's own text, never from a summary
+returns no abstract, open the link given with it; when there is no link either, find the
+paper yourself: the publisher's page, arXiv, the conference's open proceedings or the
+authors' page. Note where each came from. Quote numbers from the source's own text, never from a summary
 of it: a paraphrase of "4-25%" came back as "5-24%" in one test of this procedure.
 
 **Procedure.**
@@ -123,8 +124,8 @@ of it: a paraphrase of "4-25%" came back as "5-24%" in one test of this procedur
    - **wrong source**: the source is about something else.
 3. Give priority to the citations the argument leans on: the ones in the gap statement,
    the baselines, and any number taken from another paper. Those must be checked against
-   the full text, not the abstract. No script fetches full text: open the publisher's or
-   the authors' copy. If none is accessible, the citation is reported as checked against
+   the full text, not the abstract. No script reads the full text for you: open the link in
+   `cite_contexts.txt`, or the publisher's or the authors' copy. If none is accessible, the citation is reported as checked against
    the abstract only.
 4. A reference marked "not found" in an index must be opened at its source before it
    stays in the paper.

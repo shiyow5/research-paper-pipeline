@@ -15,7 +15,13 @@ images (render_figures) and every citing sentence beside its source
 Whether the content is right - the numbers, the sentences about them, the
 figures, the citations - is not decided here. That is the work of the audits in
 references/audit.md. A .docx or .txt input is only extracted to text.
-Exit status: 1 a rule check failed, 3 a check was incomplete, 2 error.
+Exit status: 1 a rule check failed, 3 a rule check could not be completed, 2 error.
+A lookup that an index refused is shown as INCOMPLETE and named in summary.json
+under lookups_incomplete; it does not change the exit status. Run it again later.
+
+Decisions already taken about single references are read from settled.json in
+--out, when it exists (see check_citations.py). Reports of checks that this run
+does not make are removed from --out, so that it holds one run only.
 """
 
 import argparse
@@ -38,6 +44,11 @@ def run(name, args, out_dir, report):
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(proc.stdout + proc.stderr)
     return proc.returncode, proc.stdout + proc.stderr
+
+
+REPORTS = ("check_format.txt", "check_citations.txt", "cite_contexts.txt", "check_references.txt",
+           "check_figures.txt", "render_figures.txt")
+LOOKUPS = ("references online", "citation contexts")
 
 
 def last_line(text, contains=None):
@@ -93,17 +104,23 @@ def main():
         fmt.append("--anonymous")
     jobs = [("format", "check_format.py", fmt, "failures:")]
     if args.bib:
-        jobs.append(("citations", "check_citations.py", [args.bib, "--tex", args.tex], "exit status"))
+        settled = os.path.join(args.out, "settled.json").replace("\\", "/")
+        settled = ["--settled", settled] if os.path.isfile(settled) else []
+        jobs.append(("citations", "check_citations.py", [args.bib, "--tex", args.tex] + settled, "exit status"))
         cache = os.path.join(args.out, "lookup-cache.json").replace("\\", "/")
         ctx = [args.tex, args.bib] + (["--online", "--cache", cache] if args.online else [])
         jobs.append(("citation contexts", "cite_contexts.py", ctx, "cited keys"))
         if args.online:
-            jobs.append(("references online", "check_references.py", [args.bib, "--cache", cache], "found"))
+            jobs.append(("references online", "check_references.py", [args.bib, "--cache", cache] + settled, "found"))
     if args.pdf:
         jobs.append(("figures", "check_figures.py", [args.pdf, "--tex", args.tex], "Not checked"))
         jobs.append(("floats as images", "render_figures.py",
                      [args.pdf, "--tex", args.tex, "--out", os.path.join(args.out, "floats")], "float(s)"))
 
+    stale = [name for name in REPORTS if name not in {job[1].replace(".py", ".txt") for job in jobs}
+             and os.path.isfile(os.path.join(args.out, name))]
+    for name in stale:
+        os.remove(os.path.join(args.out, name))
     checks = {}
     print("%-18s %-16s %s" % ("check", "state", "summary  (full report in %s)" % args.out))
     for label, script, argv, key in jobs:
@@ -118,7 +135,7 @@ def main():
             state = "FAIL" if hard else "REVIEW_REQUIRED"
         elif re.search(r"warnings: [1-9]", out):
             state = "WARNING"
-        elif label == "references online" and ("published:" in out or "indexed under" in out):
+        elif label == "references online" and re.search(r"to review: [1-9]", out):
             state = "REVIEW_REQUIRED"
         else:
             state = "PASS"
@@ -137,10 +154,18 @@ def main():
         ("PDF checks (no --pdf)", args.pdf), ("bibliography checks (no --bib)", args.bib),
         ("reference lookup and abstracts (no --online)", args.online)) if not enabled]
     print("\nSkipped: " + (", ".join(skipped) or "nothing"))
-    states = {item["state"] for item in checks.values()}
+    if stale:
+        print("Removed, left by an earlier run with other options: " + ", ".join(stale))
+    waiting = sorted(label for label, item in checks.items()
+                     if item["state"] == "INCOMPLETE" and label in LOOKUPS and args.online)
+    if waiting:
+        print("Lookup incomplete (an index refused): %s. The rule checks are not affected; "
+              "run again later with --online." % ", ".join(waiting))
+    states = {item["state"] for label, item in checks.items() if label not in waiting}
     worst = next((n for state, n in (("ERROR", 2), ("INCOMPLETE", 3), ("FAIL", 1))
                   if state in states), 0)
-    result = dict(exit_code=worst, checks=checks, skipped=skipped, arguments=vars(args))
+    result = dict(exit_code=worst, checks=checks, skipped=skipped, lookups_incomplete=waiting,
+                  arguments=vars(args))
     summary_path.write_text(json.dumps(result, indent=2), encoding="utf8")
     print("These checks cover the rules and the build. The content is checked by reading:")
     print("the numbers, results, figure and citation audits in references/audit.md.")
