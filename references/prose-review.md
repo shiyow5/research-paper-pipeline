@@ -20,6 +20,9 @@ sentence. It runs after the checks and audits, when the content is settled.
 | Uniform rhythm | every sentence the same length and shape; every paragraph ending on a moral | vary by content: short for results, longer for reasoning |
 | Stacked hedges | "may potentially suggest" | one hedge, placed where the uncertainty is |
 | Vocabulary of importance | "pivotal", "landscape", "underscores", "paves the way" | the plain word, or the fact that makes it important |
+| Claim about the field | "many studies", "widely used", "remains a challenge", with no citation | name the works and cite them, or delete |
+| Textbook background | a general remark about a cited method that any paper using it could make | the one property this paper relies on, from the source, or delete |
+| Unbacked purpose clause | "three layers, to provide expressive power"; "to stabilize exploration" | the evidence for the choice; without it, a question for the author |
 
 The checklist at the end of `expression.md` names the commonest phrases. A list finds
 phrases, not rhythm or emptiness; the readers do the rest.
@@ -40,54 +43,138 @@ in separate sessions so that they cannot see each other's answers.
 
 ## The loop
 
-1. **Collect.** Merge the readers' quotations into one table: passage, kind, how many
-   readers quoted it. Then mark each passage **open** or **closed**. Closed, with the
-   reason: the section is required to say it (see the limits below); the reader calls a
-   sentence empty that states a number or a condition from the ledger; no more specific
-   fact exists and the question is with the author. Everything else is open, and so is
-   any complaint about order, rhythm or repetition, whatever the sentence contains: the
-   same numbers can be put in another order. When the missing fact is in a cited source
-   ("outperformed LRU on 23 traces": by how much?), open the source and add it; if the
-   source cannot be opened, close the passage and list it. The open passages are what
-   the loop drives down.
-2. **Repair with content, not with synonyms.** For each passage, take the specific fact
-   from the evidence ledger or the method, and write that. If there is no specific fact
-   to put there, the sentence goes. Rewording a hollow sentence leaves it hollow. Read
-   each repair once as a reader would: a repair written to remove one formula easily
-   brings another ("The question asked here is narrower:" became "What is not known is
-   the price:", which the next round quoted).
-3. **Protect the meaning.** After each round, rerun `scripts/check_all.py` and the results
-   audit for the sentences touched. No number, condition or qualifier may change.
+Keep one log for the whole review, `review/prose/LOG.md`, and before each round a copy of
+the paper as the readers saw it. Everything below is recorded there.
+
+1. **Collect.** Merge the readers' quotations into one table, one row per complaint:
+   passage, section, kind, how many readers quoted it, status, status when it was last
+   quoted, action.
+
+   *What one passage is.* A sentence, or the sentence a repair put in its place. Several
+   sentences quoted for one pattern (seven paragraphs opening "X achieved N%"), or for
+   one claim made in two places (the gap in the introduction and in the related work),
+   are one passage. A passage is *the same as before* when it is the same sentence, or
+   its replacement, quoted for the same complaint.
+
+   *Two complaints, two rows.* Readers often object to a sentence twice over: it repeats
+   another, and it lacks a fact ("comparisons are limited": which?). Give each complaint
+   its own row and its own status, or a repaired wording will be counted as failed
+   because the question is still unanswered.
+
+   *Status.* A row is **open** when the paper or a source it cites holds what is needed
+   to fix it, and always when the complaint is about order, rhythm or repetition: the
+   same numbers can be put in another order. A row is **closed**, with the first reason
+   of these that applies:
+   - the question told the readers not to count it (a stated limitation, a method detail,
+     the main result in the abstract, introduction or conclusion);
+   - the section is required to say it (see the limits below);
+   - the reader calls a sentence empty that states a number or a condition from the
+     ledger (without a ledger: from the paper's own tables and setup);
+   - the specific fact exists nowhere you can reach, and the sentence cannot simply go
+     (next step). The row then carries the question for the author.
+
+   A closed row is not edited: the sentence stays as the author wrote it.
+
+   When the missing fact is in a cited source ("outperformed LRU on 23 traces": by how
+   much?), the row is open: open the source and add the fact (`audit.md`, section 3). If
+   the source cannot be opened, or holds only a related fact, close the row and list it.
+
+2. **Repair with content, not with synonyms.** For each open row, take the specific fact
+   from the evidence ledger, the method or the cited source, and write that. Rewording a
+   hollow sentence leaves it hollow.
+
+   *No fact to put there: delete or close?* Delete the sentence when the paragraph stands
+   without it: a textbook remark about a cited method, a claim about the field with no
+   citation ("widely used", "many studies"), a signpost, a restatement. Close it, and ask
+   the author, when it carries the author's own reason, choice, explanation of a result
+   or direction ("three layers, to provide expressive power"; "to prevent local optima";
+   "one explanation is that ..."; the future work): only the author knows what stands
+   behind it. A sentence that states a result is never deleted here, however thin its
+   support: it goes to the list for the audits. List every claim you delete; a deletion
+   changes what the paper asserts.
+
+   *Do not make the next round's defect.*
+   - Move a fact to where it is needed; do not copy it. A fact copied into a second place
+     is quoted as repetition one round later. The sentences a section is required to
+     contain are the exception: the take-home message repeats the number it is about.
+   - Sentences that `structure.md` requires to agree (the gap in the introduction and at
+     the end of the related work; the result in the abstract and the conclusion) agree in
+     content, not word for word.
+   - A repair written to remove one formula easily brings another ("The question asked
+     here is narrower:" became "What is not known is the price:", which the next round
+     quoted). Read each repair once as a reader would, and search the paper for its twin.
+   - Fix the unquoted siblings of a quoted pattern too: if "This study has several
+     limitations" goes, so does "Several directions follow."
+
+   *What a repair may add.* A value printed in the paper's own tables, restated; an
+   ordering that can be read off those values. Not a difference or a ratio that the paper
+   does not print (that is a new number, and belongs in the ledger first), and not a
+   finding read off a figure that the text does not state: those go to the author. A
+   comparison that would undercut the sentence it is added to is not a repair either: it
+   goes to the list for the audits. A claim about the field may be narrowed to the works
+   the paper cites ("of the works cited here, only [9] ...").
+   A fact from a cited source may be added with its place in the source logged, the
+   source's own qualifiers kept ("in practice LRU"), and the paper's term used where the
+   source defines the same quantity under another name.
+
+3. **Protect the meaning.** After each round rebuild, check the page count against the
+   limit (repairs from sources add words), and rerun `scripts/check_all.py`. Diff the
+   paper against the copy made before the round and read every changed sentence: no
+   number, condition or qualifier of the paper's own results may change. For sentences
+   about results, redo the results audit (`audit.md`, section 1); for sentences changed
+   from a cited source, the citation audit (section 3), and add the new fact to the
+   ledger. Where there is no ledger, compare the numbers in the two versions one by one
+   and say so in the log. What readers notice in passing that is not prose (a number that
+   cannot arise from the protocol, two sections that contradict each other) goes into a
+   list for the audits, not into this review.
+
 4. **Ask again, with new readers.** Readers from the previous round remember the text.
    Start fresh sessions and ask the same question.
-5. **Stop** when a round leaves no open passage, or when every open passage of a round
-   was already open in the round before (the repairs are not holding), or after four
-   rounds (these are counted separately from the revision rounds in `workflow.md`). Do
-   not stop because the number of open passages failed to fall: new readers find other
-   passages, and a second round with as many open passages as the first, all of them
-   new, is progress. The scores are recorded for each round but do not decide when to
-   stop: readers differ, and of three who read the same text one may quote six passages
-   and another none. List what remains, open and closed: it usually marks places where
-   the paper has nothing specific to say because a fact is missing, which is a question
-   for the author, not a wording problem. A closed passage that a later round quotes
-   again goes to the top of that list.
+
+5. **Stop** at the first of these, judged on the round's table before the repairs, and
+   say which:
+   - no open row was quoted by two or more readers. Repair the open rows that single
+     readers quoted, and stop;
+   - at least one open row was quoted by two or more readers, and every such row was
+     open when it was last quoted, for the same complaint: the repairs are not holding;
+   - four rounds (counted separately from the revision rounds in `workflow.md`).
+
+   Do not stop because the number of open rows failed to fall: new readers find other
+   passages, and a second round with as many open rows as the first, all of them new, is
+   progress. Rows quoted by one reader only are repaired but do not decide: of three
+   readers of one text, one may quote six passages and another none. The scores are
+   recorded and do not decide either. If the first round scores 0 or 1 throughout, the
+   prose was not ready for this review: go through the checklist at the end of
+   `expression.md` section by section first.
+
+   Whichever clause stops the loop, hand over what remains, in this order: closed rows
+   that a later round quoted again, most readers first; the other closed rows; repaired
+   rows that still leave a question; the claims deleted; the list for the audits. The
+   closed rows are questions for the author, not wording problems. When they are
+   answered, the review resumes with a new round.
 
 Two limits on the repairs. Never remove something a section is required to contain
 (`structure.md`): the findings in the introduction, the take-home message in the
-conclusion, the limitations. And where the same caveat appears at every use — "simulated",
-"in this setting" — state it once, fully, where the setup is described, and remove the
-repetitions. Readers object to the repetition, not to the caveat.
+conclusion, the limitations and how each could be overcome, the restatement that opens
+the discussion, the gap statement. Make these specific instead, or close the row. And where the same caveat
+appears at every use — "simulated", "in this setting" — state it once, fully, where the
+setup is described, and remove the repetitions. Readers object to the repetition, not to
+the caveat.
 
-| Round | Readers | Scores | Passages quoted | Open | Open before too | Quoted by two or more | Repaired | Deleted |
-|---|---|---|---|---|---|---|---|---|
-| 1 | 3 | 2, 2, 2 | 7 | 5 | - | 3 | 4 | 1 |
-| 2 | 3 | 3, 2, 2 | 10 | 5 | 0 | 2 | 4 | 1 |
-| 3 | 3 | 3, 2, 3 | 3 | 0 | 0 | 0 | 0 | 0 |
+| Round | Readers | Scores | Rows | Open | Closed | Open, quoted by two or more | of those, open before | Repaired | Deleted |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 3 | 2, 2, 2 | 7 | 5 | 2 | 3 | - | 4 | 1 |
+| 2 | 3 | 3, 2, 2 | 10 | 5 | 5 | 1 | 0 | 4 | 1 |
+| 3 | 3 | 3, 2, 3 | 3 | 3 | 0 | 0 | 0 | 3 | 0 |
 
-Keep the table with the review files. The outcome to aim for is no open passage, and
-fewer passages on which several readers agree, with unchanged audit results. In the run
-above the three passages left in round 3 were closed ones from round 2, each missing a
-fact from a cited source that had not been opened.
+This is a three-page paper. It stopped in round 3 by the first clause; the three rows
+left each lacked a fact that was in a cited source, and were repaired by opening the
+sources. A further round, run only as a check, quoted nothing and scored 3, 3, 3. A
+seven-page paper with many unstated reasons took four rounds: its open rows went from 26
+to 22 to 12 to 0, the readers' quotations from over twenty each to eight or nine, and
+its scores from 1, 1, 1 to 2, 2, 2, where they stayed. The twelve rows of its last round
+were all closed: questions only its author could answer. "Repaired" counts rows whose
+text was replaced, "Deleted" rows whose whole passage went.
 
 ## AI writing impressions
 

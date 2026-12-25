@@ -109,7 +109,11 @@ cites it and, with `--online`, the abstract of the source and a link to an open 
 Indexes hold no abstract for many proceedings papers, so expect gaps. When the lookup
 returns no abstract, open the link given with it; when there is no link either, find the
 paper yourself: the publisher's page, arXiv, the conference's open proceedings or the
-authors' page. Note where each came from. Quote numbers from the source's own text, never from a summary
+authors' page. The link may lead to an index's page for the paper and not to the
+paper: follow it to the publisher's copy. Note where each came from. Text extracted
+from an older PDF can lose its numbers without a trace ("LRU delivers a hit ratio of
+while ARC achieves a hit ratio of ."): when a sentence that should hold a number has
+none, render the page as an image and read it there. Quote numbers from the source's own text, never from a summary
 of it: a paraphrase of "4-25%" came back as "5-24%" in one test of this procedure.
 
 **Procedure.**
@@ -122,6 +126,8 @@ of it: a paraphrase of "4-25%" came back as "5-24%" in one test of this procedur
    - **stronger than the source**: the source says "may" and the sentence says "does", or
      the source covers one setting and the sentence generalises.
    - **wrong source**: the source is about something else.
+   Where the source qualifies its statement ("in practice LRU is sufficient"), the
+   sentence keeps the qualifier; a qualified statement supports only a qualified sentence.
 3. Give priority to the citations the argument leans on: the ones in the gap statement,
    the baselines, and any number taken from another paper. Those must be checked against
    the full text, not the abstract. No script reads the full text for you: open the link in
