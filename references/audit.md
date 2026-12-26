@@ -62,6 +62,11 @@ correctly even where the LaTeX has multi-row headers.
 4. Check the scope of the subject: "each policy was trained" is false if two of the three
    are fixed heuristics. Check qualifiers: "on the two traces" must name the right two.
 5. Check that the abstract and the body agree on the number of datasets, baselines, runs.
+6. Check each explanation of a result ("one explanation is", "because", "this suggests")
+   as a claim of its own. Which observation supports it? Does the same cause apply to
+   the conditions that did not show the effect? An explanation that holds equally for the
+   models that succeeded explains nothing. Without support it is marked as untested in
+   the text, or withdrawn.
 
 | Where | Sentence | Table, cells | Verdict | Note |
 |---|---|---|---|---|

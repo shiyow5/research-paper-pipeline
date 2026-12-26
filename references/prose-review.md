@@ -61,12 +61,20 @@ the paper as the readers saw it. Everything below is recorded there.
    its own row and its own status, or a repaired wording will be counted as failed
    because the question is still unanswered.
 
-   *Status.* A row is **open** when the paper or a source it cites holds what is needed
-   to fix it, and always when the complaint is about order, rhythm or repetition: the
-   same numbers can be put in another order. A row is **closed**, with the first reason
-   of these that applies:
-   - the question told the readers not to count it (a stated limitation, a method detail,
-     the main result in the abstract, introduction or conclusion);
+   *Counting readers.* A reader counts for a row when the quotation covers the sentence
+   and names that complaint. A reader who quotes two sentences as "told twice" counts for
+   the repetition, not for a row about what one of them lacks.
+
+   *Status.* A row is **open** when the paper, a source it cites or an answer of the
+   author holds what is needed to fix it. A complaint about order, rhythm or repetition
+   is open as well, since the same numbers can be put in another order, unless what is
+   repeated is required content or the hedge on a result ("is consistent with" five
+   times, each on an untested reading: the hedges stay). A row is **closed**, with the
+   first reason of these that applies:
+   - the sentence is on the list for the audits: it will be rewritten there;
+   - the question told the readers not to count it (a stated limitation, the main result
+     in the abstract, introduction or conclusion, a method detail stated plainly; a
+     vague label or a purpose clause in the method is not a detail);
    - the section is required to say it (see the limits below);
    - the reader calls a sentence empty that states a number or a condition from the
      ledger (without a ledger: from the paper's own tables and setup);
@@ -108,11 +116,14 @@ the paper as the readers saw it. Everything below is recorded there.
 
    *What a repair may add.* A value printed in the paper's own tables, restated; an
    ordering that can be read off those values. Not a difference or a ratio that the paper
-   does not print (that is a new number, and belongs in the ledger first), and not a
+   does not print (that is a new number: it belongs in the ledger first, or, where there
+   is no ledger, in the list for the audits), and not a
    finding read off a figure that the text does not state: those go to the author. A
    comparison that would undercut the sentence it is added to is not a repair either: it
    goes to the list for the audits. A claim about the field may be narrowed to the works
-   the paper cites ("of the works cited here, only [9] ...").
+   the paper cites ("of the works cited here, only [9] ..."), once each work the sentence
+   speaks about has been opened; a "none of them" that was not checked is a new unbacked
+   claim. Until then the row is closed.
    A fact from a cited source may be added with its place in the source logged, the
    source's own qualifiers kept ("in practice LRU"), and the paper's term used where the
    source defines the same quantity under another name.
@@ -126,7 +137,9 @@ the paper as the readers saw it. Everything below is recorded there.
    ledger. Where there is no ledger, compare the numbers in the two versions one by one
    and say so in the log. What readers notice in passing that is not prose (a number that
    cannot arise from the protocol, two sections that contradict each other) goes into a
-   list for the audits, not into this review.
+   list for the audits, kept in the log, not into this review. Readers report more of
+   it when the question ends with "Add anything you notice in passing that is not about
+   the prose."
 
 4. **Ask again, with new readers.** Readers from the previous round remember the text.
    Start fresh sessions and ask the same question.
@@ -136,7 +149,8 @@ the paper as the readers saw it. Everything below is recorded there.
    - no open row was quoted by two or more readers. Repair the open rows that single
      readers quoted, and stop;
    - at least one open row was quoted by two or more readers, and every such row was
-     open when it was last quoted, for the same complaint: the repairs are not holding;
+     open when it was last quoted, for the same complaint: the repairs are not holding.
+     A row repaired when the author's answers were applied counts as open then;
    - four rounds (counted separately from the revision rounds in `workflow.md`).
 
    Do not stop because the number of open rows failed to fall: new readers find other
@@ -147,11 +161,60 @@ the paper as the readers saw it. Everything below is recorded there.
    prose was not ready for this review: go through the checklist at the end of
    `expression.md` section by section first.
 
+   Before handing over, read the whole paper once from the first line. The diff of a
+   round shows each change, not what the changes add up to: a term still defined and no
+   longer used, a name that now appears before it is introduced, a "therefore" that turns
+   a separate finding into a consequence, a claim of the paper that went with a deleted
+   sentence. Repair the first three where this review caused them and the row is not
+   closed (an orphaned definition goes); list the last with the claims deleted, and
+   defects that were there before with the items for the audits.
+
    Whichever clause stops the loop, hand over what remains, in this order: closed rows
    that a later round quoted again, most readers first; the other closed rows; repaired
    rows that still leave a question; the claims deleted; the list for the audits. The
    closed rows are questions for the author, not wording problems. When they are
-   answered, the review resumes with a new round.
+   answered, the review resumes as described below.
+
+### When the author answers
+
+An answer is a source, like a cited paper. Log where each fact came from (the author's
+note, or the file and line the author points to), and where the answer names evidence
+you can open, open it before writing.
+
+Read all the answers before using any. If one shows that the paper says something false
+(what a table reports, how a quantity was computed, a rule the code does not follow),
+stop the prose review there: apply nothing, ask no readers, record each such item with
+the author's evidence in the list for the audits, and hand that list over. The
+corrections are made in the audits, and they rewrite sentences this review would
+otherwise polish. Resume when they are done.
+
+Otherwise apply the answers as a step of its own, before new readers: copy the paper,
+edit, then do step 3 on the diff. It is not a round and has no row in the round table.
+For each answer take the first line of this table that applies; an answer in two parts
+is handled part by part.
+
+| The answer | What to do |
+|---|---|
+| A measured value that the paper does not print | not here: it enters the ledger, and a table or the text, through the numbers and results audits; then the sentence can use it |
+| "Not tested", "no particular reason", or a motive that was never tested | keep the choice and drop the purpose: "both heads have three linear layers". If a conclusion of the paper leans on the untested choice, say so once, in the limitations, not at every such choice |
+| The fact cannot be recovered (the logs are gone, the machine is unknown) | the author decides whether the sentence stays as it is or goes. Mark the row as settled: it is not asked again and no longer counts in the stop rule |
+| A work the paper does not cite, or a model or method with no work named | the author names the work. Add the entry and run the citation audit on it (`audit.md`, section 3) before the sentence uses it; the sentence says no more than the part of the source you read |
+| The fact behind a claim this review deleted | restore the claim with its fact |
+| A fact about the method, the setup or a plan, for a sentence readers quoted | the row is open again: write the fact into the sentence |
+| A fact for a sentence that no reader quotes any more | leave the sentence |
+| No answer | the row stays closed and stays on the list |
+
+An explanation of a result that the author's facts contradict or cannot support is
+treated as a result sentence: it goes to the results audit (`audit.md`, section 1), which
+decides whether it is withdrawn, hedged or kept. The same holds for a conclusion or a
+future-work sentence that the answers speak against. A repair of an earlier round that
+an answer or a later reader shows to be wrong or unsupported is withdrawn: it is this
+review's text, not the author's.
+
+Then ask new readers. The round count starts again, also after a stop for the audits,
+with a limit of two rounds and the same stop clauses. What is handed over at the end is
+shorter: the rows still unanswered, the sentences whose fate the author has to decide
+(rows marked settled, explanations sent to the audits), the list for the audits.
 
 Two limits on the repairs. Never remove something a section is required to contain
 (`structure.md`): the findings in the introduction, the take-home message in the
@@ -173,7 +236,10 @@ sources. A further round, run only as a check, quoted nothing and scored 3, 3, 3
 seven-page paper with many unstated reasons took four rounds: its open rows went from 26
 to 22 to 12 to 0, the readers' quotations from over twenty each to eight or nine, and
 its scores from 1, 1, 1 to 2, 2, 2, where they stayed. The twelve rows of its last round
-were all closed: questions only its author could answer. "Repaired" counts rows whose
+were all closed: questions only its author could answer. The answers settled seven of
+the twelve. Four other answers showed that the paper misdescribed its own evaluation;
+a round run all the same found 28 rows, five of them in sentences the audits had to
+rewrite, which is why such answers now stop the review. "Repaired" counts rows whose
 text was replaced, "Deleted" rows whose whole passage went.
 
 ## AI writing impressions
